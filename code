@@ -1,0 +1,195 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+#define CANVAS_ROWS 20
+#define CANVAS_COLS 50
+
+// Global 2D Canvas Array
+char canvas[CANVAS_ROWS][CANVAS_COLS];
+
+// Helper function to calculate absolute values without external math libraries
+int absolute_value(int num) {
+    return (num < 0) ? -num : num;
+}
+
+// --- Canvas Management ---
+
+void clear_canvas() {
+    int i, j;
+    for (i = 0; i < CANVAS_ROWS; i++) {
+        for (j = 0; j < CANVAS_COLS; j++) {
+            canvas[i][j] = '_';
+        }
+    }
+}
+
+void plot(int x, int y) {
+    if (x >= 0 && x < CANVAS_COLS && y >= 0 && y < CANVAS_ROWS) {
+        canvas[y][x] = '*';
+    }
+}
+
+// Displays the current state of the canvas grid
+void display_picture() {
+    int i, j;
+
+    // Cross-platform clear screen
+    #ifdef _WIN32
+        system("cls");
+    #else
+        system("clear");
+    #endif
+
+    printf("==================================================\n");
+    printf("                  CANVAS DISPLAY                  \n");
+    printf("==================================================\n");
+    
+    // Print column coordinate guide
+    printf("   ");
+    for (j = 0; j < CANVAS_COLS; j++) {
+        if (j % 10 == 0) printf("%d", j / 10);
+        else printf(" ");
+    }
+    printf("\n");
+
+    // Print canvas rows
+    for (i = 0; i < CANVAS_ROWS; i++) {
+        printf("%2d ", i); // Row index left guide
+        for (j = 0; j < CANVAS_COLS; j++) {
+            printf("%c", canvas[i][j]);
+        }
+        printf("\n");
+    }
+    printf("==================================================\n");
+}
+
+// --- Drawing Algorithms ---
+
+// Bresenham's Integer Line Algorithm
+void draw_line(int x0, int y0, int x1, int y1) {
+    int dx = absolute_value(x1 - x0);
+    int sx = x0 < x1 ? 1 : -1;
+    int dy = -absolute_value(y1 - y0);
+    int sy = y0 < y1 ? 1 : -1;
+    int err = dx + dy;
+    int e2;
+
+    while (1) {
+        plot(x0, y0);
+        if (x0 == x1 && y0 == y1) break;
+        e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+
+void draw_rectangle(int x1, int y1, int x2, int y2) {
+    draw_line(x1, y1, x2, y1); // Top
+    draw_line(x1, y2, x2, y2); // Bottom
+    draw_line(x1, y1, x1, y2); // Left
+    draw_line(x2, y1, x2, y2); // Right
+}
+
+void draw_triangle(int x1, int y1, int x2, int y2, int x3, int y3) {
+    draw_line(x1, y1, x2, y2); // Side 1
+    draw_line(x2, y2, x3, y3); // Side 2
+    draw_line(x3, y3, x1, y1); // Side 3
+}
+
+// Midpoint Circle Algorithm
+void draw_circle(int xc, int yc, int r) {
+    int x = 0;
+    int y = r;
+    int d = 3 - 2 * r;
+    
+    while (y >= x) {
+        plot(xc + x, yc + y); plot(xc - x, yc + y);
+        plot(xc + x, yc - y); plot(xc - x, yc - y);
+        plot(xc + y, yc + x); plot(xc - y, yc + x);
+        plot(xc + y, yc - x); plot(xc - y, yc - x);
+        x++;
+        if (d > 0) {
+            y--;
+            d = d + 4 * (x - y) + 10;
+        } else {
+            d = d + 4 * x + 6;
+        }
+    }
+}
+
+// --- Main Engine ---
+
+int main() {
+    int choice = 0;
+
+    while (choice != 5) {
+        // Clear screen before showing menu options
+        #ifdef _WIN32
+            system("cls");
+        #else
+            system("clear");
+        #endif
+
+        printf("=== 2D GRAPHICS EDITOR ===\n");
+        printf("1. Draw Line\n");
+        printf("2. Draw Rectangle\n");
+        printf("3. Draw Triangle\n");
+        printf("4. Draw Circle\n");
+        printf("5. Exit\n");
+        printf("==========================\n");
+        printf("Enter your choice (1-5): ");
+        
+        // Safety check to handle invalid key inputs gracefully
+        if (scanf("%d", &choice) != 1) {
+            while (getchar() != '\n'); 
+            continue;
+        }
+        
+        // Clear trailing newline buffer from scanf
+        while (getchar() != '\n');
+
+        switch (choice) {
+            case 1:
+                clear_canvas();
+                draw_line(5, 3, 40, 15); // Preconfigured data points
+                display_picture();
+                printf("Showing: Line Object\nPress [ENTER] to return to menu...");
+                getchar();
+                break;
+
+            case 2:
+                clear_canvas();
+                draw_rectangle(10, 4, 40, 16); 
+                display_picture();
+                printf("Showing: Rectangle Object\nPress [ENTER] to return to menu...");
+                getchar();
+                break;
+
+            case 3:
+                clear_canvas();
+                draw_triangle(25, 2, 43, 17, 7, 17); 
+                display_picture();
+                printf("Showing: Triangle Object\nPress [ENTER] to return to menu...");
+                getchar();
+                break;
+
+            case 4:
+                clear_canvas();
+                draw_circle(25, 10, 8); 
+                display_picture();
+                printf("Showing: Circle Object\nPress [ENTER] to return to menu...");
+                getchar();
+                break;
+
+            case 5:
+                printf("\nExiting program. Goodbye!\n");
+                break;
+
+            default:
+                printf("\nInvalid selection. Press [ENTER] to try again...");
+                getchar();
+        }
+    }
+
+    return 0;
+}
